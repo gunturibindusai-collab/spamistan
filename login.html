@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Spamistan</title>
+    <link rel="stylesheet" href="login-styles.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <!-- Login/Signup Page -->
+    <div id="auth-page" class="auth-container">
+        <div class="auth-left">
+            <div class="auth-illustration">
+                <div class="chat-bubble chat-bubble-1">
+                    <i class="fas fa-comment-dots"></i>
+                    <span>Hey! How are you?</span>
+                </div>
+                <div class="chat-bubble chat-bubble-2">
+                    <i class="fas fa-comment-dots"></i>
+                    <span>I'm doing great!</span>
+                </div>
+                <div class="chat-bubble chat-bubble-3">
+                    <i class="fas fa-comment-dots"></i>
+                    <span>Let's catch up soon!</span>
+                </div>
+                <div class="floating-icons">
+                    <div class="floating-icon icon-1"><i class="fas fa-users"></i></div>
+                    <div class="floating-icon icon-2"><i class="fas fa-heart"></i></div>
+                    <div class="floating-icon icon-3"><i class="fas fa-smile"></i></div>
+                    <div class="floating-icon icon-4"><i class="fas fa-paper-plane"></i></div>
+                </div>
+            </div>
+            <div class="auth-content">
+                <h1>Welcome to Spamistan</h1>
+                <p>Where group chats never sleep, and neither do the notifications.<br>Join the chaos. Mute us later.</p>
+            </div>
+        </div>
+        
+        <div class="auth-right">
+            <div class="auth-card">
+                <div class="auth-header">
+                    <h2>Get Started</h2>
+                    <p>For when you’re just talking to pass time</p>
+                </div>
+                
+                <div class="auth-tabs">
+                    <button id="login-tab" class="tab-btn active">Login</button>
+                    <button id="signup-tab" class="tab-btn">Sign Up</button>
+                </div>
+                
+                <!-- Login Form -->
+                <form id="login-form" class="auth-form active">
+                    <div class="form-group">
+                        <label for="login-username">Username</label>
+                        <div class="input-container">
+                            <i class="fas fa-user"></i>
+                            <input type="text" id="login-username" name="username" required>
+                        </div>
+                        <span class="error-message" id="login-username-error"></span>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="login-password">Password</label>
+                        <div class="input-container">
+                            <i class="fas fa-lock"></i>
+                            <input type="password" id="login-password" name="password" required>
+                            <button type="button" class="password-toggle" id="login-password-toggle">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                        </div>
+                        <span class="error-message" id="login-password-error"></span>
+                    </div>
+                    
+                    <button type="submit" class="auth-btn">Login</button>
+                </form>
+                
+                <!-- Signup Form -->
+                <form id="signup-form" class="auth-form">
+                    <div class="form-group">
+                        <label for="signup-username">Username</label>
+                        <div class="input-container">
+                            <i class="fas fa-user"></i>
+                            <input type="text" id="signup-username" name="username" required>
+                        </div>
+                        <span class="error-message" id="signup-username-error"></span>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="signup-name">Full Name</label>
+                        <div class="input-container">
+                            <i class="fas fa-id-card"></i>
+                            <input type="text" id="signup-name" name="name" required>
+                        </div>
+                        <span class="error-message" id="signup-name-error"></span>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="signup-password">Password</label>
+                        <div class="input-container">
+                            <i class="fas fa-lock"></i>
+                            <input type="password" id="signup-password" name="password" required>
+                            <button type="button" class="password-toggle" id="signup-password-toggle">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                        </div>
+                        <span class="error-message" id="signup-password-error"></span>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="signup-confirm-password">Confirm Password</label>
+                        <div class="input-container">
+                            <i class="fas fa-lock"></i>
+                            <input type="password" id="signup-confirm-password" name="confirmPassword" required>
+                            <button type="button" class="password-toggle" id="signup-confirm-password-toggle">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                        </div>
+                        <span class="error-message" id="signup-confirm-password-error"></span>
+                    </div>
+                    
+                    <button type="submit" class="auth-btn">Sign Up</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <script src="auth-script.js"></script>
+</body>
+</html>
