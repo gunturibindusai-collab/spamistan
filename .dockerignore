@@ -1,0 +1,13 @@
+**
+!Dockerfile
+!requirements.txt
+!spamistan/
+!spamistan/*.py
+!index.html
+!login.html
+!chat.html
+!login-styles.css
+!chat-styles.css
+!api-client.js
+!auth-script.js
+!chat-script.js
