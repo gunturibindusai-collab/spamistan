@@ -1,6 +1,9 @@
 """Explainable spam scoring for channel messages."""
 
+import os
 import re
+
+from .classifier import predicts_spam
 
 
 def reasons(content: str, recent: list[str]) -> list[str]:
@@ -17,4 +20,6 @@ def reasons(content: str, recent: list[str]) -> list[str]:
         flags.append("all caps")
     if re.search(r"(\b\w+\b)(?:\s+\1){3,}", content, re.I):
         flags.append("repetition")
+    if os.getenv("SPAMISTAN_CLASSIFIER") == "1" and predicts_spam(content):
+        flags.append("SMS classifier")
     return flags
