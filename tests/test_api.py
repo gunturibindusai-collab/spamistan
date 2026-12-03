@@ -12,11 +12,6 @@ from spamistan.storage import db
 PASSWORD = "example passphrase for tests"
 
 
-@pytest.fixture()
-def app(tmp_path):
-    return create_app({"TESTING": True, "DATABASE": str(tmp_path / "chat.db")})
-
-
 def post(client, url, data=None):
     token = client.get("/api/csrf").json["csrf_token"]
     return client.post(url, json=data, headers={"X-CSRF-Token": token})

@@ -16,6 +16,12 @@ from .storage import close_db, db, init_db
 
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = {
+    "channels.html",
+    "chat.js",
+    "ui.js",
+    "state.js",
+    "api.js",
+    "shared.css",
     "login.html",
     "chat.html",
     "login-styles.css",
