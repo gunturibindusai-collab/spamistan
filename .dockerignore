@@ -15,7 +15,7 @@
 !spam/
 !spam/*.py
 !spam/model.json
-!channels.html
+!direct.html
 !shared.css
 !api.js
 !chat.js

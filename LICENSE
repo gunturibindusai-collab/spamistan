@@ -1,0 +1,11 @@
+Spamistan attribution and licensing notice
+
+The original Spamistan project is by Iamashwink:
+https://github.com/Iamashwink/spamistan
+
+The upstream revision used for this fork includes no license grant. This
+notice records provenance. It does not grant reuse rights to upstream code.
+
+The optional model is trained on the UCI SMS Spam Collection; dataset
+attribution and evaluation are in spam/EVALUATION.md. The training corpus
+is not distributed here.

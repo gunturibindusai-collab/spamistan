@@ -314,3 +314,8 @@ await run(async () => {
   await list();
 })();
 poll();
+
+$("logout").onclick = run(async () => {
+  await api("logout", {});
+  location.replace("/login.html");
+});

@@ -47,6 +47,14 @@ def current_user() -> sqlite3.Row | None:
     return g.user
 
 
+def user_id() -> int:
+    """Return the ID for an authenticated request."""
+    user = current_user()
+    if user is None:
+        abort(401)
+    return int(user["id"])
+
+
 def access_required(view):
     """Require a live authenticated session."""
 
@@ -151,6 +159,8 @@ def create_account(*, sign_in: bool) -> dict:
                 "INSERT INTO users (username, full_name, password_hash) VALUES (?, ?, ?)",
                 (username, full_name, password_hash),
             ).lastrowid
+            if user_id is None:
+                raise RuntimeError("Account insert returned no ID")
             conn.execute(
                 """INSERT OR IGNORE INTO conversations (id, name, description, created_by)
                    VALUES (1, 'General Chat', 'Welcome to the general chat room', ?)""",

@@ -1,106 +1,57 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Chat - Spamistan</title>
-    <link rel="stylesheet" href="chat-styles.css">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-</head>
-<body>
-    <!-- Chat Application -->
-    <div id="chat-app" class="chat-container">
-        <div class="chat-header">
-            <div class="user-info">
-                <div class="user-avatar">
-                    <i class="fas fa-user"></i>
-                </div>
-                <div class="user-details">
-                    <h3 id="current-username">User</h3>
-                    <span class="status">Online</span>
-                </div>
-            </div>
-            <a href="/channels.html">Channels &amp; activity</a>
-            <button aria-label="Log out" id="logout-btn" class="logout-btn">
-                <i class="fas fa-sign-out-alt"></i>
-            </button>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Channels · Spamistan</title>
+    <link rel="stylesheet" href="/shared.css" />
+  </head>
+  <body>
+    <header>
+      <strong>Spamistan</strong><a href="/direct.html">General & direct chat</a
+      ><button id="logout" type="button">Log out</button><button id="theme">Switch theme</button>
+    </header>
+    <p id="status" role="status"></p>
+    <main>
+      <aside>
+        <h2>Channels</h2>
+        <form id="create">
+          <label
+            >New channel <input name="name" required maxlength="64" /></label
+          ><button>Create</button>
+        </form>
+        <nav id="rooms" aria-label="Channels"></nav>
+        <hr />
+        <button id="profile">My profile</button
+        ><button id="stats">Activity</button>
+      </aside>
+      <section>
+        <h1 id="heading">Choose a channel</h1>
+        <div id="details"></div>
+        <div id="channel" hidden>
+          <p id="presence"></p>
+          <form id="search">
+            <label>Search messages <input name="query" /></label
+            ><button>Search</button>
+          </form>
+          <div id="results"></div>
+          <button id="older">Earlier messages</button>
+          <div id="posts" tabindex="0" aria-label="Message history"></div>
+          <button id="jump" hidden>Jump to new messages</button>
+          <form id="compose">
+            <label
+              >Message<textarea
+                name="content"
+                required
+                maxlength="2000"
+                rows="2"
+              ></textarea></label
+            ><button>Send</button>
+          </form>
         </div>
-        
-        <div class="chat-main">
-            <div class="sidebar">
-                <div class="search-container">
-                    <i class="fas fa-search"></i>
-                    <input type="text" placeholder="Search conversations..." id="search-input">
-                </div>
-                
-                <div class="conversations-header">
-                    <h3>Conversations</h3>
-                    <button id="new-conversation-btn" class="new-conversation-btn" title="Start New Conversation">
-                        <i class="fas fa-plus"></i>
-                    </button>
-                </div>
-                
-                <div class="conversations">
-                    <div class="conversation-item active">
-                        <div class="conversation-avatar">
-                            <i class="fas fa-users"></i>
-                        </div>
-                        <div class="conversation-details">
-                            <h4>General Chat</h4>
-                            <p>Welcome to the group chat</p>
-                        </div>
-                        <div class="conversation-time">Now</div>
-                    </div>
-                </div>
-                
-            </div>
-            
-            <div class="chat-area">
-                <button type="button" id="older-messages" class="hidden">Load older messages</button>
-                <div class="chat-messages" id="chat-messages">
-                    <!-- Messages will be loaded dynamically -->
-                </div>
-                
-                <div class="chat-input-container">
-                    <div class="chat-input">
-                        <button class="attach-btn">
-                            <i class="fas fa-paperclip"></i>
-                        </button>
-                        <input type="text" id="message-input" maxlength="2000" placeholder="Type a message...">
-                        <button class="emoji-btn">
-                            <i class="fas fa-smile"></i>
-                        </button>
-                        <button id="send-btn" class="send-btn">
-                            <i class="fas fa-paper-plane"></i>
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    
-    <!-- New Conversation Modal -->
-    <div id="new-conversation-modal" class="modal">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h3>Start New Conversation</h3>
-                <button id="close-modal-btn" class="close-btn">
-                    <i class="fas fa-times"></i>
-                </button>
-            </div>
-            <div class="modal-body">
-                <div class="search-users-container">
-                    <i class="fas fa-search"></i>
-                    <input type="text" id="user-search-input" placeholder="Search users...">
-                </div>
-                <div id="users-list" class="users-list">
-                    <!-- Users will be loaded dynamically -->
-                </div>
-            </div>
-        </div>
-    </div>
-    
-    <script src="api-client.js"></script>
-    <script src="chat-script.js"></script>
-</body>
+      </section>
+    </main>
+    <script src="/api-client.js"></script>
+    <script type="module" src="/chat.js"></script>
+  </body>
 </html>

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The chat page opens the channel workspace. General and private conversations remain available through its header.
+
 - Add channels, presence, editable posts, reactions, search, profiles and activity charts.
 - Add explainable spam flags and an optional SMS classifier.
 - Preserve general and private chat routes and add the after cursor alias.

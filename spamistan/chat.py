@@ -14,6 +14,9 @@ from .api import (
     limiter,
     payload,
 )
+from .api import (
+    user_id as signed_in_id,
+)
 from .storage import db
 
 chat = Blueprint("chat", __name__, url_prefix="/api")
@@ -30,7 +33,7 @@ def protected_recipient(recipient: int) -> int:
 @chat.get("/private-messages/<int:recipient>")
 @access_required
 def messages(recipient: int | None = None):
-    user_id = current_user()["id"]
+    user_id = signed_in_id()
     limit = id_parameter("limit", 50)
     if not 1 <= limit <= 100 or len(set(request.args) & {"after", "since", "before"}) > 1:
         abort(400, description="Invalid pagination parameters")
@@ -41,7 +44,7 @@ def messages(recipient: int | None = None):
     since = id_parameter("after" if "after" in request.args else "since", 0)
     if recipient is None:
         participants = "m.recipient_id IS NULL"
-        args = ()
+        args: tuple[int, ...] = ()
     else:
         protected_recipient(recipient)
         participants = (
@@ -91,7 +94,7 @@ def send_message(recipient: int | None = None):
     with conn:
         message_id = conn.execute(
             "INSERT INTO messages (sender_id, recipient_id, content) VALUES (?, ?, ?)",
-            (current_user()["id"], recipient, content),
+            (signed_in_id(), recipient, content),
         ).lastrowid
     return jsonify(
         message="Private message sent successfully" if recipient else "Message sent successfully",
@@ -102,7 +105,7 @@ def send_message(recipient: int | None = None):
 @chat.get("/conversations")
 @access_required
 def conversations():
-    user_id = current_user()["id"]
+    user_id = signed_in_id()
     rows = db().execute(
         """SELECT u.id AS user_id, u.username, u.full_name,
                   MAX(m.created_at) AS last_message_time

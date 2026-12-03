@@ -8,11 +8,12 @@ from .api import (
     MAX_SQLITE_ID,
     access_required,
     csrf_required,
-    current_user,
     field,
     id_parameter,
     payload,
+    user_id,
 )
+from .repository import history_page, rows
 from .storage import db
 
 rooms = Blueprint("rooms", __name__, url_prefix="/api")
@@ -25,16 +26,12 @@ CREATE TABLE IF NOT EXISTS reactions(post INTEGER REFERENCES posts(id) ON DELETE
 """
 
 
-def rows(sql: str, args: tuple = ()) -> list[dict]:
-    return [dict(row) for row in db().execute(sql, args)]
-
-
-def uid() -> int:
-    return current_user()["id"]
-
-
 def member(room: int) -> None:
-    if not db().execute("SELECT 1 FROM members WHERE room=? AND user=?", (room, uid())).fetchone():
+    if (
+        not db()
+        .execute("SELECT 1 FROM members WHERE room=? AND user=?", (room, user_id()))
+        .fetchone()
+    ):
         abort(403, description="Join the room first")
 
 
@@ -44,7 +41,7 @@ def list_rooms():
     return jsonify(
         rooms=rows(
             "SELECT r.*, m.user IS NOT NULL AS joined FROM rooms r LEFT JOIN members m ON r.id=m.room AND m.user=? ORDER BY name",
-            (uid(),),
+            (user_id(),),
         )
     )
 
@@ -59,7 +56,7 @@ def create_room():
         if not cursor.rowcount:
             abort(409, description="Room name is taken")
         room = cursor.lastrowid
-        conn.execute("INSERT INTO members(room,user) VALUES(?,?)", (room, uid()))
+        conn.execute("INSERT INTO members(room,user) VALUES(?,?)", (room, user_id()))
     return jsonify(id=room, name=name), 201
 
 
@@ -70,7 +67,7 @@ def join(room):
     with db() as conn:
         if not conn.execute("SELECT 1 FROM rooms WHERE id=?", (room,)).fetchone():
             abort(404)
-        conn.execute("INSERT OR IGNORE INTO members(room,user) VALUES(?,?)", (room, uid()))
+        conn.execute("INSERT OR IGNORE INTO members(room,user) VALUES(?,?)", (room, user_id()))
     return jsonify(joined=True)
 
 
@@ -83,7 +80,7 @@ def presence(room):
     with db() as conn:
         conn.execute(
             "UPDATE members SET seen=unixepoch(),typing=CASE WHEN ? THEN unixepoch()+5 ELSE 0 END WHERE room=? AND user=?",
-            (typing, room, uid()),
+            (typing, room, user_id()),
         )
     return jsonify(
         users=rows(
@@ -98,7 +95,7 @@ def recent(room: int) -> list[str]:
         row["content"]
         for row in rows(
             "SELECT content FROM posts WHERE room=? AND user=? AND created>=unixepoch()-30 ORDER BY id DESC LIMIT 10",
-            (room, uid()),
+            (room, user_id()),
         )
     ]
 
@@ -130,7 +127,7 @@ def send(room):
         flags = reasons(content, recent(room))
         cursor = conn.execute(
             "INSERT INTO posts(room,user,content,flags) VALUES(?,?,?,?)",
-            (room, uid(), content, ", ".join(flags)),
+            (room, user_id(), content, ", ".join(flags)),
         )
     return jsonify(id=cursor.lastrowid, reasons=flags), 201
 
@@ -145,20 +142,9 @@ def history(room):
     after = id_parameter("after", 0)
     before = id_parameter("before", MAX_SQLITE_ID)
     query = request.args.get("q", "")
-    order = "ASC" if "after" in request.args else "DESC"
-    posts = rows(
-        """SELECT p.*,u.username,u.full_name FROM posts p JOIN users u ON u.id=p.user
-        WHERE room=? AND p.id>? AND p.id<? AND instr(lower(content),lower(?))>0 ORDER BY p.id """
-        + order
-        + " LIMIT ?",
-        (room, after, before, query, limit),
+    return jsonify(
+        messages=history_page(room, before, after, limit, query, "after" in request.args)
     )
-    for post in posts:
-        post["reactions"] = rows(
-            "SELECT emoji,count(*) AS count FROM reactions WHERE post=? GROUP BY emoji",
-            (post["id"],),
-        )
-    return jsonify(messages=sorted(posts, key=lambda p: p["id"]))
 
 
 @rooms.post("/rooms/<int:room>/messages/<int:post>/<action>")
@@ -176,12 +162,13 @@ def modify(room, post, action):
             if emoji not in ("👍", "❤️", "🎉"):
                 abort(400)
             cur = conn.execute(
-                "DELETE FROM reactions WHERE post=? AND user=? AND emoji=?", (post, uid(), emoji)
+                "DELETE FROM reactions WHERE post=? AND user=? AND emoji=?",
+                (post, user_id(), emoji),
             )
             if not cur.rowcount:
-                conn.execute("INSERT INTO reactions VALUES(?,?,?)", (post, uid(), emoji))
+                conn.execute("INSERT INTO reactions VALUES(?,?,?)", (post, user_id(), emoji))
         elif action in ("edit", "delete"):
-            if row["user"] != uid():
+            if row["user"] != user_id():
                 abort(403)
             if action == "delete":
                 conn.execute("DELETE FROM posts WHERE id=?", (post,))
@@ -189,7 +176,7 @@ def modify(room, post, action):
                 content = field(payload(), "content", 2000)
                 prior = rows(
                     "SELECT content FROM posts WHERE room=? AND user=? AND created>=unixepoch()-30 AND id<>? ORDER BY id DESC LIMIT 10",
-                    (room, uid(), post),
+                    (room, user_id(), post),
                 )
                 flags = reasons(content, [r["content"] for r in prior])
                 conn.execute(
@@ -207,7 +194,7 @@ def modify(room, post, action):
 def profile():
     name = field(payload(), "full_name", 100)
     with db() as conn:
-        conn.execute("UPDATE users SET full_name=? WHERE id=?", (name, uid()))
+        conn.execute("UPDATE users SET full_name=? WHERE id=?", (name, user_id()))
     return jsonify(full_name=name)
 
 

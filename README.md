@@ -2,7 +2,7 @@
 
 Spamistan is a Flask and vanilla JavaScript chat playground for exploring how a conversation app can recognize spam while keeping flagged messages visible. Maintained by Bindusai Gunturi, building on [Iamashwink's original Spamistan](https://github.com/Iamashwink/spamistan).
 
-After signing in, choose **Channels & activity** from the general chat header. Create or join a channel, see who's online, search messages, edit your posts, add emoji reactions and review aggregate activity. General chat and direct messaging retain their existing interface. The channel workspace supports dark mode, multiline messages, plain links and inline Markdown.
+After signing in, the channel workspace opens. Choose **General & direct chat** to use the original conversations. Create or join a channel, see who's online, search messages, edit your posts, add emoji reactions and review aggregate activity. General chat and direct messaging retain their existing interface. The channel workspace supports dark mode, multiline messages, plain links and inline Markdown.
 
 <!-- Screenshot placeholder: channel timeline and activity view on desktop and mobile. -->
 

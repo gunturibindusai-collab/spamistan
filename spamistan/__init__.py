@@ -1,5 +1,6 @@
 """Spamistan application factory and HTTP policy."""
 
+import logging
 import time
 import uuid
 from pathlib import Path
@@ -17,7 +18,7 @@ from .storage import close_db, db, init_db
 
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = {
-    "channels.html",
+    "direct.html",
     "chat.js",
     "ui.js",
     "state.js",
@@ -41,6 +42,7 @@ CSP = (
 def create_app(overrides: dict | None = None) -> Flask:
     """Create the app and initialize its database."""
     app = Flask(__name__, static_folder=None)
+    app.logger.setLevel(logging.INFO)
     app.config.from_mapping(settings())
     app.config.update(overrides or {})
     configure_secret(app.config)
@@ -48,7 +50,7 @@ def create_app(overrides: dict | None = None) -> Flask:
     if hops < 0:
         raise ValueError("SPAMISTAN_PROXY_HOPS must be nonnegative")
     if hops:
-        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=hops, x_proto=hops)
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=hops, x_proto=hops)  # type: ignore[method-assign]
     limiter.init_app(app)
     app.register_blueprint(auth)
     app.register_blueprint(chat)
@@ -74,9 +76,11 @@ def create_app(overrides: dict | None = None) -> Flask:
 
     @app.get("/<path:path>")
     def frontend(path):
+        if path == "channels.html":
+            return redirect("/chat.html")
         if path not in ASSETS:
             abort(404)
-        if path == "chat.html" and not current_user():
+        if path in {"chat.html", "direct.html"} and not current_user():
             return redirect("/login.html")
         return send_from_directory(ROOT, path)
 

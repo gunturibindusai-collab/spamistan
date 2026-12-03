@@ -18,7 +18,7 @@ RUN groupadd --gid 10001 spamistan \
 
 COPY scripts/ ./scripts/
 COPY spam/ ./spam/
-COPY channels.html shared.css api.js chat.js ui.js state.js ./
+COPY direct.html shared.css api.js chat.js ui.js state.js ./
 COPY spamistan/ ./spamistan/
 COPY index.html login.html chat.html login-styles.css chat-styles.css api-client.js auth-script.js chat-script.js ./
 USER 10001:10001
