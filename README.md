@@ -1,18 +1,16 @@
 # Spamistan
 
-Spamistan is a small Flask and vanilla JavaScript chat app with a general room and private conversations. This fork is maintained by Bindusai Gunturi and builds on [Ashwin's original Spamistan](https://github.com/Iamashwink/spamistan).
+Spamistan is a Flask and vanilla JavaScript chat playground for exploring how a conversation app can recognize spam while keeping flagged messages visible. Maintained by Bindusai Gunturi, building on [Iamashwink's original Spamistan](https://github.com/Iamashwink/spamistan).
 
-<!-- Add screenshots of the sign-in screen and general chat here. -->
+After signing in, choose **Channels & activity** from the general chat header. Create or join a channel, see who's online, search messages, edit your posts, add emoji reactions and review aggregate activity. General chat and direct messaging retain their existing interface. The channel workspace supports dark mode, multiline messages, plain links and inline Markdown.
+
+<!-- Screenshot placeholder: channel timeline and activity view on desktop and mobile. -->
 
 ```mermaid
 flowchart LR
-    Browser["Browser (HTML, CSS, JavaScript)"]
-    Flask["Flask application factory"]
-    API["Authentication and chat API"]
-    DB[("SQLite volume")]
-    Browser <-->|"Same-origin requests and signed cookie"| Flask
-    Flask --> API
-    API -->|"Accounts, sessions and messages"| DB
+    Browser[Vanilla JavaScript] -->|JSON and session cookie| Flask[Flask blueprints]
+    Flask --> DB[(SQLite)]
+    Flask --> Scorer[Spam rules and optional classifier]
 ```
 
 ## Local setup
@@ -20,7 +18,7 @@ flowchart LR
 Use Python 3.12 and open [Spamistan on localhost](http://127.0.0.1:5000) after starting the server.
 
 ```bash
-git clone --branch security-hardening https://github.com/gunturibindusai-collab/spamistan.git
+git clone --branch dev-improvements https://github.com/gunturibindusai-collab/spamistan.git
 cd spamistan
 python -m venv .venv
 ```
@@ -53,26 +51,23 @@ For production use a TLS-terminating proxy, keep the app port private, and pass 
 
 See [the example environment file](.env.example). The local launcher reads exported environment variables. `GET /health` probes the app and database connection. Existing SQLite accounts and messages remain available. During migration, old browser sessions must sign in again. Legacy hashes upgrade when their owners sign in successfully.
 
-## Security checks
 
-```bash
-python -m pip install -r requirements-dev.txt
-python -m ruff check .
-python -m ruff format --check .
-python -m pytest --cov=spamistan --cov-fail-under=81
-python -m bandit -r spamistan app.py
-python -m pip_audit -r requirements.txt --no-deps --disable-pip
-```
+## Demo and development
 
-### Vulnerabilities found and fixed
+Run `python -m scripts.seed` to create two disposable accounts, a room and a conversation. The script prints the host's sign-in details. Each invocation creates a new demo. For Docker Compose, run `docker compose up --build` and then `docker compose exec chat python -m scripts.seed`.
 
-| Findings from the baseline | Mitigations |
-| --- | --- |
-| [SP-01, SP-02 and SP-06](SECURITY_AUDIT.md#findings) | Production signing key, salted scrypt with migration, revocable expiring sessions, and HTTPS cookie flags |
-| [SP-03 and SP-04](SECURITY_AUDIT.md#findings) | Authenticated chat reads, session-derived identity, same-origin requests, and CSRF tokens |
-| [SP-05 and SP-08](SECURITY_AUDIT.md#findings) | DOM text rendering, explicit CSP and headers, and generic error responses |
-| [SP-12](SECURITY_AUDIT.md#findings) | POST fallback keeps credentials out of the URL when JavaScript is unavailable |
-| [SP-07 and SP-09](SECURITY_AUDIT.md#findings) | Rate limits, bounded input and history, SQLite transactions, and explicit storage |
-| [SP-10 and SP-11](SECURITY_AUDIT.md#findings) | Hash-verified runtime pins, dependency scans, and a non-root Gunicorn image with a restricted build context |
+Set `SPAMISTAN_CLASSIFIER=1` to add the trained SMS classifier to the channel scorer. The default uses rules for repetitions, duplicate posts, flooding, link density and capital letters. To retrain, install scikit-learn, download the UCI SMS Spam Collection ZIP and run `python -m spam.train path/to/collection.zip`. See the [evaluation](spam/EVALUATION.md).
 
-See the [security policy](SECURITY.md), [threat model](THREAT_MODEL.md), [design decisions](docs/DECISIONS.md), and [changelog](CHANGELOG.md).
+| Method | Route | Parameters | Response |
+| --- | --- | --- | --- |
+| GET | /health | none | status |
+| GET, POST | /api/rooms | session, name on creation | rooms or new room |
+| GET, POST | /api/rooms/{id}/messages | before, after, limit, q or content | history or saved ID |
+| POST | /api/spam-check | content and optional room | reasons |
+| GET | /api/stats | session | channel activity |
+
+[Complete API and examples](docs/API.md) · [Architecture](docs/ARCHITECTURE.md) · [Decisions](docs/DECISIONS.md)
+
+The `spamistan/` package contains the factory, configuration, routes and SQLite storage. `spam/` contains scoring, training and model data. Browser modules live alongside the HTML entry points. Integration and storage tests live under `tests/`.
+
+Install the runtime first, then `python -m pip install -r requirements-dev.txt`. Run `make test` or `python -m pytest --cov=spamistan --cov=spam --cov-fail-under=85`. Run `make lint` for Ruff and mypy. Planned improvements include live event delivery and evaluation on consented, labeled chat data.

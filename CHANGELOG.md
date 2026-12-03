@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Add channels, presence, editable posts, reactions, search, profiles and activity charts.
+- Add explainable spam flags and an optional SMS classifier.
+- Preserve general and private chat routes and add the after cursor alias.
+- Add Compose, demo data, frontend modules and development tooling.
+
 - Authenticated chat reads and added revocable eight-hour sessions, CSRF protection, and request throttling.
 - Added salted scrypt password storage with migration on successful legacy login.
 - Added cursor-based chat history, incremental polling, input limits, security headers and safe JSON errors.

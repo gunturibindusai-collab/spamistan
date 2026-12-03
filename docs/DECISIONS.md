@@ -9,3 +9,9 @@
 - Keep private chat participant checks and store sender IDs from the session. Preserve account creation by authenticated users through the existing account endpoint.
 - Use IDs as stable cursors. The unparameterized history response now returns the latest 50 messages, with a UI control for older pages and incremental polling for new messages.
 - Rely on deployment storage and backup controls for encryption at rest. SQLite retains readable message bodies to preserve existing chat behavior.
+
+## Development branch
+
+Channel posts and membership use separate SQLite tables, preserving general and private history without rewriting user data. Presence expires after 45 seconds and typing after five. Channel statistics expose aggregate counts to signed-in members. The existing chat remains accessible alongside the new channel workspace.
+
+The optional model exports a vocabulary, IDF weights, coefficients and intercept as JSON. Runtime inference uses the standard library. Training and evaluation use scikit-learn separately.
