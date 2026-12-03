@@ -6,14 +6,29 @@ from datetime import timedelta
 from pathlib import Path
 
 
+class DevelopmentConfig:
+    TESTING = False
+    PRODUCTION = False
+
+
+class TestConfig(DevelopmentConfig):
+    TESTING = True
+
+
+class ProductionConfig(DevelopmentConfig):
+    PRODUCTION = True
+
+
 def settings() -> dict:
     """Read settings without touching the filesystem."""
     environment = os.getenv("SPAMISTAN_ENV", "development")
-    if environment not in {"development", "production"}:
-        raise RuntimeError("SPAMISTAN_ENV must be development or production")
-    production = environment == "production"
+    configs = {"development": DevelopmentConfig, "test": TestConfig, "production": ProductionConfig}
+    if environment not in configs:
+        raise RuntimeError("SPAMISTAN_ENV must be development, test, or production")
+    production = configs[environment].PRODUCTION
     return {
         "PRODUCTION": production,
+        "TESTING": configs[environment].TESTING,
         "TRUSTED_PROXY_HOPS": int(os.getenv("SPAMISTAN_PROXY_HOPS", "0")),
         "SECRET_KEY": os.getenv("SECRET_KEY"),
         "DATABASE": os.getenv("SPAMISTAN_DATABASE", str(Path.cwd() / "chat_app.db")),

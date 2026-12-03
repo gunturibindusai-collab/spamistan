@@ -1,6 +1,6 @@
 from concurrent.futures import ThreadPoolExecutor
 
-from test_api import app, post, signup  # noqa: F401
+from test_api import post, signup
 
 from spam import reasons
 

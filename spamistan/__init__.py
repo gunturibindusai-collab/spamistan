@@ -4,11 +4,12 @@ import time
 import uuid
 from pathlib import Path
 
-from flask import Flask, abort, g, jsonify, redirect, request, send_from_directory
+from flask import Blueprint, Flask, abort, g, jsonify, redirect, request, send_from_directory
 from werkzeug.exceptions import HTTPException
 from werkzeug.middleware.proxy_fix import ProxyFix
 
-from .api import api, current_user, limiter
+from .api import auth, current_user, limiter
+from .chat import chat
 from .config import configure_secret, settings
 from .rooms import SCHEMA as ROOM_SCHEMA
 from .rooms import rooms
@@ -49,17 +50,22 @@ def create_app(overrides: dict | None = None) -> Flask:
     if hops:
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=hops, x_proto=hops)
     limiter.init_app(app)
-    app.register_blueprint(api)
+    app.register_blueprint(auth)
+    app.register_blueprint(chat)
     app.register_blueprint(rooms)
     app.teardown_appcontext(close_db)
     with app.app_context():
         init_db()
         db().executescript(ROOM_SCHEMA)
 
-    @app.get("/health")
+    health_routes = Blueprint("health", __name__)
+
+    @health_routes.get("/health")
     def health():
         db().execute("SELECT 1 FROM users LIMIT 1")
         return jsonify(status="ok")
+
+    app.register_blueprint(health_routes)
 
     @app.get("/")
     @app.get("/index.html")
