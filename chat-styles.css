@@ -638,3 +638,10 @@ body {
     overflow-wrap: anywhere;
     white-space: pre-wrap;
 }
+
+#older-messages {
+    align-self: center;
+    margin: 10px;
+    padding: 6px 12px;
+    cursor: pointer;
+}

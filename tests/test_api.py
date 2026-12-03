@@ -148,6 +148,23 @@ def test_rate_limits(app):
     )
 
 
+def test_paginated_history(app):
+    client = app.test_client()
+    signup(client)
+    for index in range(5):
+        assert post(client, "/api/messages", {"content": str(index)}).status_code == 201
+    page = client.get("/api/messages?limit=2").json
+    assert page["has_more"]
+    assert [row["id"] for row in page["messages"]] == [4, 5]
+    older = client.get("/api/messages?before=4&limit=2").json
+    assert [row["id"] for row in older["messages"]] == [2, 3]
+    delta = client.get("/api/messages?since=4").json
+    assert [row["id"] for row in delta["messages"]] == [5]
+    assert client.get("/api/messages?before=4&since=1").status_code == 400
+    assert client.get("/api/messages?limit=101").status_code == 400
+    assert client.get("/api/messages?since=-1").status_code == 400
+
+
 def test_headers_and_safe_errors(app, monkeypatch):
     client = app.test_client()
     assert client.get("/").location == "/login.html"

@@ -255,6 +255,16 @@ def add_user():
     return jsonify(message="User added to chat successfully", user=user), 201
 
 
+def id_parameter(name: str, default: int) -> int:
+    """Parse a nonnegative SQLite integer without overflowing."""
+    raw = request.args.get(name)
+    if raw is None:
+        return default
+    if len(raw) > 19 or not re.fullmatch(r"[0-9]+", raw) or int(raw) > MAX_SQLITE_ID:
+        abort(400, description=f"Invalid {name}")
+    return int(raw)
+
+
 def protected_recipient(recipient: int) -> int:
     """Validate a private recipient identifier."""
     if recipient > MAX_SQLITE_ID:
@@ -267,6 +277,14 @@ def protected_recipient(recipient: int) -> int:
 @access_required
 def messages(recipient: int | None = None):
     user_id = current_user()["id"]
+    limit = id_parameter("limit", 50)
+    if not 1 <= limit <= 100 or {"since", "before"} <= request.args.keys():
+        abort(400, description="Invalid pagination parameters")
+    incoming = "since" in request.args
+    before = id_parameter("before", MAX_SQLITE_ID)
+    if "before" in request.args:
+        before -= 1
+    since = id_parameter("since", 0)
     if recipient is None:
         participants = "m.recipient_id IS NULL"
         args = ()
@@ -276,19 +294,23 @@ def messages(recipient: int | None = None):
             "((m.sender_id = ? AND m.recipient_id = ?) OR (m.sender_id = ? AND m.recipient_id = ?))"
         )
         args = (user_id, recipient, recipient, user_id)
-    # The participant predicate is fixed and request values are bound.
+    cursor = "m.id > ?" if incoming else "m.id <= ?"
+    order = "ASC" if incoming else "DESC"
+    # SQL fragments are fixed predicates and ordering constants, with request values bound.
     query = f"""
         SELECT m.id, m.content, m.created_at AS timestamp,
                u.username AS sender, u.full_name AS sender_name, m.sender_id
         FROM messages m JOIN users u ON m.sender_id = u.id
-        WHERE {participants} ORDER BY m.id DESC LIMIT 100
+        WHERE {participants} AND {cursor} ORDER BY m.id {order} LIMIT ?
     """  # nosec B608
-    rows = db().execute(query, args).fetchall()
-    items = [dict(row) for row in reversed(rows)]
+    rows = db().execute(query, (*args, since if incoming else before, limit + 1)).fetchall()
+    items = [dict(row) for row in rows[:limit]]
+    if not incoming:
+        items.reverse()
     if recipient is None:
         for item in items:
             item.pop("sender_id")
-    return jsonify(messages=items)
+    return jsonify(messages=items, has_more=len(rows) > limit)
 
 
 def message_actor() -> str:

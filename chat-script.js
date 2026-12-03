@@ -5,6 +5,7 @@ class ChatManager {
         this.currentConversation = 'general chat';
         this.historyVersion = 0;
         this.pendingHistory = null;
+        this.hasOlder = false;
         this.currentUser = null;
         this.currentConversationId = null; // For private conversations
         this.init();
@@ -43,6 +44,7 @@ class ChatManager {
     }
 
     setupEventListeners() {
+        document.getElementById('older-messages').addEventListener('click', () => this.loadMessages(true));
         // Send message
         const sendBtn = document.getElementById('send-btn');
         const messageInput = document.getElementById('message-input');
@@ -195,15 +197,18 @@ class ChatManager {
         this.scrollToBottom();
     }
 
-    async loadMessages() {
+    async loadMessages(older = false) {
         const version = this.historyVersion;
-        if (this.pendingHistory === version) return;
+        if (this.pendingHistory === version || (older && !this.hasOlder)) return;
         this.pendingHistory = version;
+        const previousFirst = this.messages.at(0)?.id;
+        const previousLast = this.messages.at(-1)?.id;
         const endpoint = this.currentConversationId === null
             ? '/api/messages'
             : `/api/private-messages/${this.currentConversationId}`;
+        const query = older ? `?before=${previousFirst}` : previousLast ? `?since=${previousLast}` : '';
         try {
-            const response = await fetch(endpoint);
+            const response = await fetch(endpoint + query);
             if (version !== this.historyVersion) return;
             if (response.status === 401) {
                 window.location.replace('login.html');
@@ -211,8 +216,17 @@ class ChatManager {
             }
             if (!response.ok) throw new Error('Could not load chat history');
             const data = await response.json();
-            if (version === this.historyVersion) {
-                this.messages = data.messages;
+            if (version !== this.historyVersion) return;
+            if (older || !previousLast) this.hasOlder = data.has_more;
+            document.getElementById('older-messages').classList.toggle('hidden', !this.hasOlder);
+            if (older) {
+                const panel = document.getElementById('chat-messages');
+                const offsetFromBottom = panel.scrollHeight - panel.scrollTop;
+                this.messages.unshift(...data.messages);
+                this.displayAllMessages();
+                panel.scrollTop = panel.scrollHeight - offsetFromBottom;
+            } else if (data.messages.length || !previousLast) {
+                this.messages.push(...data.messages);
                 this.displayAllMessages();
             }
         } catch (error) {
@@ -271,6 +285,8 @@ class ChatManager {
         
         this.historyVersion += 1;
         this.messages = [];
+        this.hasOlder = false;
+        document.getElementById('older-messages').classList.add('hidden');
 
         // Clear messages and load conversation-specific messages
         const chatMessages = document.getElementById('chat-messages');
