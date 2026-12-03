@@ -25,8 +25,13 @@ spamistan/
 │
 ├── app.py
 ├── requirements.txt
-├── static/
-├── templates/
+├── index.html
+├── login.html
+├── login-styles.css
+├── auth-script.js
+├── chat.html
+├── chat-styles.css
+├── chat-script.js
 ├── Dockerfile
 └── README.md
 ```
@@ -38,7 +43,7 @@ spamistan/
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/iamashwink/spamistan.git
+git clone https://github.com/gunturibindusai-collab/spamistan.git
 cd spamistan
 ```
 
@@ -50,10 +55,10 @@ python -m venv venv
 
 Activate it:
 
-**Windows**
+**Windows (PowerShell)**
 
-```bash
-venv\Scripts\activate
+```powershell
+venv\Scripts\Activate.ps1
 ```
 
 **Linux / macOS**
@@ -92,7 +97,20 @@ Open the URL in your browser to use the chat app.
 
 ## Running with Docker 🐳
 
-The project is also containerized and available on Docker Hub.
+Build and run the image from this fork's checkout.
+
+```bash
+docker build -t spamistan-local .
+docker run --rm -p 127.0.0.1:5000:5000 spamistan-local
+```
+
+Open `http://localhost:5000`. To keep chat data across container runs, mount a volume at `/data` and start the server there.
+
+```bash
+docker run --rm -p 127.0.0.1:5000:5000 -v spamistan-data:/data -w /data spamistan-local python /app/app.py
+```
+
+The upstream project also publishes a prebuilt image.
 
 ### Pull the Image
 
@@ -123,4 +141,3 @@ This project was built as a learning exercise to explore:
 * Client–server communication
 * Containerizing applications using Docker
 
-##
