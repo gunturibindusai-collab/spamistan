@@ -1,13 +1,17 @@
 """Spamistan application factory and HTTP policy."""
 
+import time
+import uuid
 from pathlib import Path
 
-from flask import Flask, abort, jsonify, redirect, request, send_from_directory
+from flask import Flask, abort, g, jsonify, redirect, request, send_from_directory
 from werkzeug.exceptions import HTTPException
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from .api import api, current_user, limiter
 from .config import configure_secret, settings
+from .rooms import SCHEMA as ROOM_SCHEMA
+from .rooms import rooms
 from .storage import close_db, db, init_db
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -40,9 +44,11 @@ def create_app(overrides: dict | None = None) -> Flask:
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=hops, x_proto=hops)
     limiter.init_app(app)
     app.register_blueprint(api)
+    app.register_blueprint(rooms)
     app.teardown_appcontext(close_db)
     with app.app_context():
         init_db()
+        db().executescript(ROOM_SCHEMA)
 
     @app.get("/health")
     def health():
@@ -78,8 +84,24 @@ def create_app(overrides: dict | None = None) -> Flask:
         app.logger.error("request_failed exception_type=%s", type(error).__name__)
         return jsonify(error="Internal Server Error"), 500
 
+    @app.before_request
+    def start_request():
+        g.started = time.perf_counter()
+        g.request_id = uuid.uuid4().hex
+
     @app.after_request
     def security_headers(response):
+        response.headers["X-Request-ID"] = g.request_id
+        app.logger.info(
+            app.json.dumps(
+                {
+                    "request_id": g.request_id,
+                    "route": str(request.url_rule),
+                    "latency_ms": round((time.perf_counter() - g.started) * 1000, 2),
+                    "status": response.status_code,
+                }
+            )
+        )
         response.headers["Content-Security-Policy"] = CSP
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
