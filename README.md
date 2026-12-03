@@ -71,6 +71,7 @@ python -m pip_audit -r requirements.txt --no-deps --disable-pip
 | [SP-01, SP-02 and SP-06](SECURITY_AUDIT.md#findings) | Production signing key, salted scrypt with migration, revocable expiring sessions, and HTTPS cookie flags |
 | [SP-03 and SP-04](SECURITY_AUDIT.md#findings) | Authenticated chat reads, session-derived identity, same-origin requests, and CSRF tokens |
 | [SP-05 and SP-08](SECURITY_AUDIT.md#findings) | DOM text rendering, explicit CSP and headers, and generic error responses |
+| [SP-12](SECURITY_AUDIT.md#findings) | POST fallback keeps credentials out of the URL when JavaScript is unavailable |
 | [SP-07 and SP-09](SECURITY_AUDIT.md#findings) | Rate limits, bounded input and history, SQLite transactions, and explicit storage |
 | [SP-10 and SP-11](SECURITY_AUDIT.md#findings) | Hash-verified runtime pins, dependency scans, and a non-root Gunicorn image with a restricted build context |
 

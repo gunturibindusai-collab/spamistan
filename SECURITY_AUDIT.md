@@ -21,6 +21,7 @@ Flask serves three HTML pages and an explicit asset allowlist. Vanilla JavaScrip
 | SP-09 | Medium | `app.py:21-28,107-126` uses a relative, plaintext SQLite file and checks duplicates separately from insert. Inspect file location and verify duplicate requests map to stable errors. | Use explicit data path, transactions, connection cleanup and volume permissions. | A05 Security Misconfiguration |
 | SP-10 | Medium | `requirements.txt:1-4` contains older direct pins and unpinned transitives. Compare before and after using pip-audit. | Update and pin runtime packages and audit in CI. | A06 Vulnerable and Outdated Components |
 | SP-11 | Medium | `Dockerfile:1-12` uses the default root user, full context copy and Flask's development server. No health check or dockerignore is tracked. | Use Gunicorn, an explicit non-root user, a minimal copy and health check. | A05 Security Misconfiguration |
+| SP-12 | Medium | `login.html:53,79` leaves both password forms on the browser's default GET method if JavaScript is unavailable. Inspect the form method and test that the fallback does not put form fields in the request URL. | Declare POST for both HTML forms. | A02 Cryptographic Failures |
 
 The Flask launcher already sets debug to false. Existing private-message queries use the signed session identity and parameterized SQL. Message text was escaped before HTML insertion; SP-05 concerns the JavaScript attribute context.
 

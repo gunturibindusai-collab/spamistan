@@ -210,3 +210,21 @@ def test_create_user_preserves_session_and_duplicate_is_json(app):
     assert post(client, "/api/users", data).status_code == 201
     assert post(client, "/api/users", data).json["error"] == "Username already exists"
     assert client.get("/api/check-auth").json["user"]["id"] == user_id
+
+
+def test_password_forms_use_post_without_javascript(app):
+    from html.parser import HTMLParser
+
+    class Forms(HTMLParser):
+        methods: dict[str, str] = {}
+
+        def handle_starttag(self, tag, attributes):
+            attrs = dict(attributes)
+            if tag == "form" and attrs.get("id"):
+                self.methods[attrs["id"]] = attrs.get("method", "get").lower()
+
+    client = app.test_client()
+    parser = Forms()
+    parser.feed(client.get("/login.html").get_data(as_text=True))
+    assert parser.methods == {"login-form": "post", "signup-form": "post"}
+    assert client.post("/login.html").status_code == 405
