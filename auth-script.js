@@ -1,7 +1,6 @@
 // Authentication JavaScript
 class AuthManager {
   constructor() {
-    this.currentUser = null;
     this.init();
   }
 
@@ -74,11 +73,11 @@ class AuthManager {
   }
 
   validatePassword(password) {
-    return password.length >= 6;
+    return password.length >= 12 && password.length <= 256;
   }
 
   validateUsername(username) {
-    return username.length >= 3 && /^[a-zA-Z0-9_]+$/.test(username);
+    return username.length >= 3 && username.length <= 32 && /^[a-zA-Z0-9_]+$/.test(username);
   }
 
   showError(fieldId, message) {
@@ -109,33 +108,14 @@ class AuthManager {
 
     let isValid = true;
 
-    // Validate username
-    if (!username) {
-      this.showError("login-username-error", "Username is required");
-      isValid = false;
-    } else if (!this.validateUsername(username)) {
-      this.showError(
-        "login-username-error",
-        "Username must be at least 3 characters and contain only letters, numbers, and underscores"
-      );
-      isValid = false;
-    }
-
-    // Validate password
-    if (!password) {
-      this.showError("login-password-error", "Password is required");
-      isValid = false;
-    } else if (!this.validatePassword(password)) {
-      this.showError(
-        "login-password-error",
-        "Password must be at least 6 characters"
-      );
+    if (!username || !password) {
+      this.showError("login-password-error", "Enter your username and password");
       isValid = false;
     }
 
     if (isValid) {
       try {
-        const response = await fetch("/api/login", {
+        const response = await apiFetch("/api/login", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -147,17 +127,6 @@ class AuthManager {
         const data = await response.json();
 
         if (response.ok) {
-          // Store user data in localStorage
-          this.currentUser = {
-            id: data.user.id,
-            username: data.user.username,
-            full_name: data.user.full_name,
-            loginTime: new Date(),
-          };
-
-          localStorage.setItem("currentUser", JSON.stringify(this.currentUser));
-
-          // Redirect to chat page
           window.location.href = "chat.html";
         } else {
           this.showError("login-password-error", data.error || "Login failed");
@@ -192,7 +161,7 @@ class AuthManager {
     } else if (!this.validateUsername(username)) {
       this.showError(
         "signup-username-error",
-        "Username must be at least 3 characters and contain only letters, numbers, and underscores"
+        "Username must be 3 to 32 letters, numbers, or underscores"
       );
       isValid = false;
     }
@@ -213,7 +182,7 @@ class AuthManager {
     } else if (!this.validatePassword(password)) {
       this.showError(
         "signup-password-error",
-        "Password must be at least 6 characters"
+        "Password must contain 12 to 256 characters"
       );
       isValid = false;
     }
@@ -232,7 +201,7 @@ class AuthManager {
 
     if (isValid) {
       try {
-        const response = await fetch("/api/register", {
+        const response = await apiFetch("/api/register", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -248,21 +217,10 @@ class AuthManager {
         const data = await response.json();
 
         if (response.ok) {
-          // Store user data in localStorage
-          this.currentUser = {
-            id: data.user_id,
-            username: data.username,
-            full_name: name,
-            signupTime: new Date(),
-          };
-
-          localStorage.setItem("currentUser", JSON.stringify(this.currentUser));
-
-          // Redirect to chat page
           window.location.href = "chat.html";
         } else {
           // Show appropriate error message
-          if (data.error.includes("Username already exists")) {
+          if (data.error?.includes("Username already exists")) {
             this.showError("signup-username-error", data.error);
           } else {
             this.showError(
@@ -281,12 +239,12 @@ class AuthManager {
     }
   }
 
-  checkAuthState() {
-    // Check if user is already logged in
-    const storedUser = localStorage.getItem("currentUser");
-    if (storedUser) {
-      // User is already logged in, redirect to chat
-      window.location.href = "chat.html";
+  async checkAuthState() {
+    try {
+      const response = await fetch("/api/check-auth");
+      if (response.ok) window.location.replace("chat.html");
+    } catch {
+      // Keep the form available when the server cannot be reached.
     }
   }
 }

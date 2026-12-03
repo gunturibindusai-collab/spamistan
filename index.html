@@ -4,26 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Spamistan</title>
-    <script>
-        // Check if user is logged in and redirect accordingly
-        window.addEventListener('DOMContentLoaded', function() {
-            const storedUser = localStorage.getItem('currentUser');
-            if (storedUser) {
-                // User is logged in, redirect to chat
-                window.location.href = 'chat.html';
-            } else {
-                // User not logged in, redirect to login
-                window.location.href = 'login.html';
-            }
-        });
-    </script>
 </head>
 <body>
-    <div style="display: flex; justify-content: center; align-items: center; height: 100vh; font-family: Arial, sans-serif;">
-        <div style="text-align: center;">
-            <h2>Redirecting...</h2>
-            <p>Please wait while we redirect you to the appropriate page.</p>
-        </div>
-    </div>
+    <p><a href="/login.html">Open Spamistan</a></p>
 </body>
 </html>

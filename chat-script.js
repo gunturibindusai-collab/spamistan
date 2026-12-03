@@ -2,31 +2,37 @@
 class ChatManager {
     constructor() {
         this.messages = [];
-        this.currentConversation = 'general';
+        this.currentConversation = 'general chat';
+        this.historyVersion = 0;
+        this.pendingHistory = null;
         this.currentUser = null;
         this.currentConversationId = null; // For private conversations
         this.init();
     }
 
-    init() {
-        this.checkAuthState();
+    async init() {
+        if (!await this.checkAuthState()) return;
         this.setupEventListeners();
         this.loadConversationsFromServer(); // Load conversations from server
         this.loadMessages();
         this.setupMessagePolling();
     }
 
-    checkAuthState() {
-        // Check if user is logged in
-        const storedUser = localStorage.getItem('currentUser');
-        if (!storedUser) {
-            // User not logged in, redirect to login
-            window.location.href = 'login.html';
-            return;
+    async checkAuthState() {
+        try {
+            const response = await fetch('/api/check-auth');
+            if (response.status === 401) {
+                window.location.replace('login.html');
+                return false;
+            }
+            if (!response.ok) throw new Error('Could not check session');
+            this.currentUser = (await response.json()).user;
+            this.updateUserDisplay();
+            return true;
+        } catch {
+            alert('Could not connect to Spamistan. Reload to try again.');
+            return false;
         }
-        
-        this.currentUser = JSON.parse(storedUser);
-        this.updateUserDisplay();
     }
 
     updateUserDisplay() {
@@ -105,11 +111,11 @@ class ChatManager {
         if (!messageText) return;
 
         try {
-            console.log('Sending message:', messageText);
+
             
             let url, body;
             
-            if (this.currentConversation === 'general chat') {
+            if (this.currentConversationId === null) {
                 // Send to general chat
                 url = '/api/messages';
                 body = { content: messageText };
@@ -122,7 +128,7 @@ class ChatManager {
                 return;
             }
             
-            const response = await fetch(url, {
+            const response = await apiFetch(url, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -131,12 +137,11 @@ class ChatManager {
                 credentials: 'include'
             });
 
-            console.log('Response status:', response.status);
-            console.log('Response ok:', response.ok);
+
 
             if (response.ok) {
                 const data = await response.json();
-                console.log('Message sent successfully:', data);
+
                 messageInput.value = '';
                 // Reload messages to get the latest
                 this.loadMessages();
@@ -176,52 +181,44 @@ class ChatManager {
             </div>
             <div class="message-content">
                 <div class="message-header">
-                    <span class="sender">${this.escapeHtml(displayName)}</span>
-                    <span class="timestamp">${timeString}</span>
+                    <span class="sender"></span>
+                    <span class="timestamp"></span>
                 </div>
-                <p>${this.escapeHtml(message.content || message.text)}</p>
+                <p></p>
             </div>
         `;
 
+        messageDiv.querySelector('.sender').textContent = displayName;
+        messageDiv.querySelector('.timestamp').textContent = timeString;
+        messageDiv.querySelector('p').textContent = message.content ?? message.text ?? '';
         chatMessages.appendChild(messageDiv);
         this.scrollToBottom();
     }
 
     async loadMessages() {
+        const version = this.historyVersion;
+        if (this.pendingHistory === version) return;
+        this.pendingHistory = version;
+        const endpoint = this.currentConversationId === null
+            ? '/api/messages'
+            : `/api/private-messages/${this.currentConversationId}`;
         try {
-            let url;
-            
-            if (this.currentConversation === 'general chat') {
-                url = '/api/messages';
-            } else if (this.currentConversationId) {
-                url = `/api/private-messages/${this.currentConversationId}`;
-            } else {
-                console.log('No valid conversation to load messages for');
+            const response = await fetch(endpoint);
+            if (version !== this.historyVersion) return;
+            if (response.status === 401) {
+                window.location.replace('login.html');
                 return;
             }
-            
-            const response = await fetch(url, {
-                credentials: 'include'
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-                // Store previous message count to detect new messages
-                const previousCount = this.messages.length;
+            if (!response.ok) throw new Error('Could not load chat history');
+            const data = await response.json();
+            if (version === this.historyVersion) {
                 this.messages = data.messages;
-                
-                // Always refresh display for current conversation
                 this.displayAllMessages();
-                
-                // Log new messages for debugging
-                if (this.messages.length > previousCount) {
-                    console.log(`Loaded ${this.messages.length} messages (${this.messages.length - previousCount} new)`);
-                }
-            } else {
-                console.error('Failed to load messages');
             }
         } catch (error) {
-            console.error('Error loading messages:', error);
+            console.error(error);
+        } finally {
+            if (this.pendingHistory === version) this.pendingHistory = null;
         }
     }
 
@@ -229,11 +226,11 @@ class ChatManager {
         const chatMessages = document.getElementById('chat-messages');
         if (!chatMessages) return;
         
-        chatMessages.innerHTML = '';
+        chatMessages.replaceChildren();
         
         if (this.messages.length === 0) {
             // Only show welcome message for general chat
-            if (this.currentConversation === 'general chat') {
+            if (this.currentConversationId === null) {
                 const welcomeMessage = {
                     id: 1,
                     content: "Welcome to the chat! Start typing to begin your conversation.",
@@ -245,14 +242,7 @@ class ChatManager {
             }
             // For private chats, show empty state (no placeholder message)
         } else {
-            // Sort messages by timestamp to ensure proper order
-            const sortedMessages = [...this.messages].sort((a, b) => {
-                const timeA = new Date(a.created_at || a.timestamp);
-                const timeB = new Date(b.created_at || b.timestamp);
-                return timeA - timeB;
-            });
-            
-            sortedMessages.forEach(message => this.displayMessage(message));
+            this.messages.forEach(message => this.displayMessage(message));
         }
     }
 
@@ -279,10 +269,13 @@ class ChatManager {
             this.currentConversationId = null;
         }
         
+        this.historyVersion += 1;
+        this.messages = [];
+
         // Clear messages and load conversation-specific messages
         const chatMessages = document.getElementById('chat-messages');
         if (chatMessages) {
-            chatMessages.innerHTML = '';
+            chatMessages.replaceChildren();
             this.loadMessages();
         }
     }
@@ -299,25 +292,18 @@ class ChatManager {
                 const previewText = preview.textContent.toLowerCase();
                 const shouldShow = titleText.includes(query.toLowerCase()) || previewText.includes(query.toLowerCase());
                 
-                item.style.display = shouldShow ? 'flex' : 'none';
+                item.classList.toggle('hidden', !shouldShow);
             }
         });
     }
 
     async logout() {
         try {
-            await fetch('/api/logout', {
-                method: 'POST',
-                credentials: 'include'
-            });
-        } catch (error) {
-            console.error('Logout error:', error);
-        } finally {
-            // Clear user data from localStorage
-            localStorage.removeItem('currentUser');
-            
-            // Redirect to login page
-            window.location.href = 'login.html';
+            const response = await apiFetch('/api/logout', {method: 'POST'});
+            if (!response.ok) throw new Error('Logout failed');
+            window.location.replace('login.html');
+        } catch {
+            alert('Could not log out. Please try again.');
         }
     }
 
@@ -337,11 +323,6 @@ class ChatManager {
         }
     }
 
-    escapeHtml(text) {
-        const div = document.createElement('div');
-        div.textContent = text;
-        return div.innerHTML;
-    }
 
     // New conversation functionality
     openNewConversationModal() {
@@ -396,7 +377,7 @@ class ChatManager {
             return;
         }
 
-        usersList.innerHTML = '';
+        usersList.replaceChildren();
         otherUsers.forEach(user => {
             const userItem = document.createElement('div');
             userItem.className = 'user-item';
@@ -408,14 +389,19 @@ class ChatManager {
                     <i class="fas fa-user"></i>
                 </div>
                 <div class="user-info">
-                    <h4>${this.escapeHtml(user.username)}</h4>
-                    <p>${this.escapeHtml(user.full_name)}</p>
+                    <h4></h4>
+                    <p></p>
                 </div>
-                <button class="start-chat-btn" onclick="chatManager.startConversationWithUser(${user.id}, '${this.escapeHtml(user.username)}')">
+                <button class="start-chat-btn">
                     Start Chat
                 </button>
             `;
 
+            userItem.querySelector('h4').textContent = user.username;
+            userItem.querySelector('p').textContent = user.full_name;
+            userItem.querySelector('button').addEventListener('click', () => {
+                this.startConversationWithUser(user.id, user.username);
+            });
             userItem.addEventListener('click', (e) => {
                 if (!e.target.classList.contains('start-chat-btn')) {
                     this.selectUser(userItem);
@@ -434,9 +420,10 @@ class ChatManager {
             <div class="no-users-message">
                 <i class="fas fa-users"></i>
                 <h4>No Users Available</h4>
-                <p>${message}</p>
+                <p></p>
             </div>
         `;
+        usersList.querySelector('p').textContent = message;
     }
 
     selectUser(userItem) {
@@ -464,7 +451,7 @@ class ChatManager {
             const fullName = item.querySelector('.user-info p').textContent.toLowerCase();
             const shouldShow = username.includes(searchTerm) || fullName.includes(searchTerm);
             
-            item.style.display = shouldShow ? 'flex' : 'none';
+            item.classList.toggle('hidden', !shouldShow);
         });
     }
 
@@ -507,42 +494,17 @@ class ChatManager {
                 <i class="fas fa-user"></i>
             </div>
             <div class="conversation-details">
-                <h4>${this.escapeHtml(name)}</h4>
-                <p>${this.escapeHtml(description)}</p>
+                <h4></h4>
+                <p></p>
             </div>
             <div class="conversation-time">Now</div>
         `;
 
+        conversationItem.querySelector('h4').textContent = name;
+        conversationItem.querySelector('p').textContent = description;
         conversationItem.addEventListener('click', () => this.switchConversation(conversationItem));
         conversations.appendChild(conversationItem);
-        
-        // Save conversations after adding new one
-        this.saveConversations();
-    }
 
-    switchToConversation(conversationName) {
-        const conversationItem = document.querySelector(`[data-conversation-name="${conversationName.toLowerCase()}"]`);
-        if (conversationItem) {
-            this.switchConversation(conversationItem);
-        }
-    }
-
-    // Save conversations to localStorage
-    saveConversations() {
-        const conversations = [];
-        document.querySelectorAll('.conversation-item').forEach(item => {
-            const name = item.querySelector('h4').textContent;
-            const description = item.querySelector('p').textContent;
-            const conversationId = item.dataset.conversationId;
-            
-            conversations.push({
-                name: name,
-                description: description,
-                conversationId: conversationId
-            });
-        });
-        
-        localStorage.setItem('savedConversations', JSON.stringify(conversations));
     }
 
     // Load conversations from server
@@ -570,27 +532,7 @@ class ChatManager {
         }
     }
 
-    // Load saved conversations from localStorage (fallback)
-    loadSavedConversations() {
-        const saved = localStorage.getItem('savedConversations');
-        if (saved) {
-            try {
-                const conversations = JSON.parse(saved);
-                conversations.forEach(conv => {
-                    if (conv.conversationId) {
-                        // Check if conversation already exists to prevent duplicates
-                        const existingConversation = document.querySelector(`[data-conversation-id="${conv.conversationId}"]`);
-                        if (!existingConversation) {
-                            // This is a private conversation that doesn't exist yet
-                            this.addConversationToList(conv.name, conv.description, parseInt(conv.conversationId));
-                        }
-                    }
-                });
-            } catch (error) {
-                console.error('Error loading saved conversations:', error);
-            }
-        }
-    }
+
 }
 
 // Initialize the chat manager
