@@ -1,0 +1,10 @@
+# Changelog
+
+## Unreleased
+
+- Authenticated chat reads and added revocable eight-hour sessions, CSRF protection, and request throttling.
+- Added salted scrypt password storage with migration on successful legacy login.
+- Added cursor-based chat history, incremental polling, input limits, security headers and safe JSON errors.
+- Split the Flask app into an application factory, API blueprint, storage and configuration modules.
+- Added a non-root Gunicorn container, health checks, pinned runtime dependencies and security CI.
+- Documented the baseline audit, threat model, reporting policy and deployment decisions.

@@ -28,3 +28,28 @@ The Flask launcher already sets debug to false. Existing private-message queries
 
 The tracked history contains the original Flask signing constant. Rotate it anywhere it was used. Gitleaks and TruffleHog were unavailable locally, so a dedicated history scan was not performed. See scan results below when available.
 
+## Scan output summary
+
+```text
+Baseline Bandit 1.9.4
+B105 at app.py:10  Low severity / Medium confidence
+B104 at app.py:530 Medium severity / Medium confidence
+Total: 2 findings
+
+Baseline pip-audit 2.10.1
+Found 33 known vulnerabilities in 4 packages (output includes duplicate advisory rows).
+Flask 2.3.3       PYSEC-2026-2151
+Flask-Cors 4.0.0  PYSEC-2024-71, PYSEC-2024-271, PYSEC-2026-1383, PYSEC-2026-1384, PYSEC-2026-1385
+Werkzeug 2.3.7    PYSEC-2023-221, PYSEC-2026-1860, PYSEC-2026-2043, PYSEC-2026-2044,
+                  PYSEC-2026-2045, PYSEC-2026-2046, PYSEC-2026-2320, PYSEC-2026-3417, PYSEC-2026-4312
+Requests 2.31.0   PYSEC-2026-1872, PYSEC-2026-1873, PYSEC-2026-2275
+
+Hardened Bandit
+No issues identified. One fixed-fragment SQL statement has a B608 annotation.
+All request-provided values in that statement are bound SQLite parameters.
+
+Hardened pip-audit
+No known vulnerabilities found in the pinned runtime set, including the Linux Gunicorn pin.
+```
+
+The Bandit bind alert concerns the baseline Flask development launcher. The hardened local launcher binds to loopback. Container Gunicorn uses an internal listener for Docker networking. The scan reflects the advisory data available when run.
