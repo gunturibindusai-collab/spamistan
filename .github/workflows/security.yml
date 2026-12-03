@@ -29,8 +29,10 @@ jobs:
           node --check api-client.js
           node --check auth-script.js
           node --check chat-script.js
+      - name: Type check
+        run: python -m mypy
       - name: Test
-        run: python -m pytest --cov=spamistan --cov-report=term-missing --cov-fail-under=81
+        run: python -m pytest --cov=spamistan --cov-report=term-missing --cov=spam --cov-fail-under=85
       - name: Static Python scan
         run: python -m bandit -r spamistan app.py
       - name: Audit runtime packages

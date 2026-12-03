@@ -1,0 +1,11 @@
+services:
+  chat:
+    build: .
+    ports:
+      - "127.0.0.1:5000:5000"
+    environment:
+      SPAMISTAN_ENV: development
+    volumes:
+      - chat-data:/data
+volumes:
+  chat-data:

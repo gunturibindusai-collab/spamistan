@@ -11,3 +11,16 @@
 !api-client.js
 !auth-script.js
 !chat-script.js
+
+!spam/
+!spam/*.py
+!spam/model.json
+!channels.html
+!shared.css
+!api.js
+!chat.js
+!ui.js
+!state.js
+
+!scripts/
+!scripts/seed.py

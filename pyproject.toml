@@ -11,3 +11,10 @@ line-length = 100
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.mypy]
+files = ["spamistan", "spam"]
+ignore_missing_imports = true
+
+[tool.coverage.run]
+omit = ["spam/train.py"]
