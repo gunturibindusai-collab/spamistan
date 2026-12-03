@@ -1,14 +1,12 @@
-from flask import Flask, request, jsonify, session
+from flask import Flask, abort, jsonify, request, send_from_directory, session
 from flask_cors import CORS
 import sqlite3
 import hashlib
 import os
 from datetime import datetime
-import json
-from flask import send_from_directory
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-app = Flask(__name__, static_folder=BASE_DIR, static_url_path="")
+app = Flask(__name__, static_folder=None)
 app.secret_key = "super-secret-key"
 
 app.config.update(
@@ -504,19 +502,29 @@ def check_auth():
 
 
 
+FRONTEND_FILES = {
+    "index.html",
+    "login.html",
+    "login-styles.css",
+    "auth-script.js",
+    "chat.html",
+    "chat-styles.css",
+    "chat-script.js",
+}
+
+
 @app.route("/", defaults={"path": "index.html"})
 @app.route("/<path:path>")
 def serve_frontend(path):
-    # Don't override API routes
-    if path.startswith("api/"):
+    if path == "api" or path.startswith("api/"):
         return jsonify({"error": "API route not found"}), 404
 
-    file_path = os.path.join(BASE_DIR, path)
+    if path not in FRONTEND_FILES:
+        abort(404)
 
-    if os.path.exists(file_path):
-        return send_from_directory(BASE_DIR, path)
-    else:
-        return send_from_directory(BASE_DIR, "index.html")
+    return send_from_directory(BASE_DIR, path)
+
+
 if __name__ == '__main__':
     init_db()
     app.run(debug=False, host='0.0.0.0', port=5000)
